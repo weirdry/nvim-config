@@ -70,8 +70,7 @@ Seamless compatibility with existing VS Code projects:
 - **ESLint Auto-fix** - Fast auto-fix on save using `eslint_d` (implements VS Code's `"source.fixAll.eslint": "explicit"`)
 - **Modern ESLint Support** - Works with flat config (`eslint.config.js`) and traditional `.eslintrc` configurations
 - **Prettier Configuration** - Respects project-specific prettier configs and formatting rules
-- **Unified Spell Check** - Automatically imports custom words from VS Code's `cSpell.words` settings
-- **Project Detection** - Smart detection of frontend, backend, CDK, and other project types
+- **Project Detection** - Finds the ESLint, Prettier, Python, CDK, or Terraform config that applies to each file
 - **Performance Optimized** - Uses `eslint_d` for fast linting and auto-fixing without LSP overhead
 
 ### 🛠️ Additional Utilities
@@ -180,7 +179,7 @@ git clone https://github.com/weirdry/nvim-config.git ~/.config/nvim
 
 ```bash
 # macOS (via Homebrew)
-brew install ripgrep fd
+brew install ripgrep fd tree-sitter-cli
 
 # Ubuntu/Debian
 sudo apt install ripgrep fd-find
@@ -188,6 +187,8 @@ sudo apt install ripgrep fd-find
 # Arch Linux
 sudo pacman -S ripgrep fd
 ```
+
+`tree-sitter-cli` (0.26.1 or later, not from npm) builds the parsers used for syntax highlighting. On Linux, install it from your package manager or the [tree-sitter releases](https://github.com/tree-sitter/tree-sitter/releases).
 
 ### 4. Install language tools
 
@@ -197,7 +198,7 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 rustup component add rust-analyzer clippy rustfmt
 
 # Go tools (if using Go)
-go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
 
 # Protocol Buffers (if using protobuf)
 brew install bufbuild/buf/buf
@@ -263,7 +264,6 @@ The plugins will be automatically installed on the first launch via Mason and la
 - `:RustLsp explainError` - Explain error codes with detailed documentation
 - `:RustLsp testables` - Run Rust tests with background diagnostics
 - `:RustLsp debuggables` - Debug Rust applications
-- `<leader>rh` - Toggle inlay hints
 - `<leader>cr` - Cargo run
 - `<leader>ct` - Cargo test
 - `<leader>cc` - Cargo check
@@ -362,7 +362,7 @@ Plugin specs are in `lua/plugins/init.lua`. LSP, linting, autocmds, and keymaps 
 - `:Mason` - Manage LSP servers and tools
 - `:Lazy` - Manage plugins
 - `:checkhealth` - Check Neovim health
-- `:LspInfo` - Check LSP status
+- `:checkhealth vim.lsp` - Check LSP status
 - `:Telescope diagnostics` - View all diagnostics
 
 ## Performance
@@ -373,7 +373,7 @@ This configuration is optimized for performance with:
 - **Async formatting and linting** with background job processing
 - **Optimized ESLint workflow** - `eslint_d` daemon for instant linting and auto-fixing
 - **Smart project detection** - Conditional tool loading based on project type
-- **Fast buffer reloading** - Optimized file change detection after auto-fixes
+- **Safe auto-fixes** - ESLint fixes run after saving and are dropped if you kept typing
 - **Large file optimizations** - Automatic syntax/TreeSitter disabling for files >1MB
 
 ## Credits

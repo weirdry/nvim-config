@@ -118,8 +118,16 @@ vim.keymap.set("n", "<leader>bp", "<Cmd>BufferLinePick<CR>", { desc = "Pick buff
 vim.keymap.set("n", "<leader>bs", "<Cmd>BufferLineSortByDirectory<CR>", { desc = "Sort buffers by directory" })
 
 -- Diagnostics
-vim.keymap.set("n", "[d", function() vim.diagnostic.jump({ count = -1, float = true }) end, { desc = "Previous Diagnostic" })
-vim.keymap.set("n", "]d", function() vim.diagnostic.jump({ count = 1, float = true }) end, { desc = "Next Diagnostic" })
+local function jump_diagnostic(count)
+	vim.diagnostic.jump({
+		count = count,
+		on_jump = function(_, bufnr)
+			vim.diagnostic.open_float({ bufnr = bufnr, scope = "cursor", focus = false })
+		end,
+	})
+end
+vim.keymap.set("n", "[d", function() jump_diagnostic(-1) end, { desc = "Previous Diagnostic" })
+vim.keymap.set("n", "]d", function() jump_diagnostic(1) end, { desc = "Next Diagnostic" })
 vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float, { desc = "Show Diagnostic" })
 vim.keymap.set("n", "<leader>q", vim.diagnostic.setloclist, { desc = "Diagnostic List" })
 
@@ -191,10 +199,6 @@ vim.keymap.set("n", "<leader>tv", function() run_terraform_cmd("terraform valida
 -- which-key registration
 require("which-key").add({
 	{ "<leader>r", group = "Rust" },
-	{ "<leader>rr", desc = "LSP Restart" },
-	{ "<leader>rh", desc = "Toggle Inlay Hints" },
-	{ "<leader>rt", desc = "Rust test" },
-	{ "<leader>rd", desc = "Rust debug" },
 	{ "<leader>rc", desc = "Find Cargo.toml" },
 	{ "<leader>rs", desc = "Search in Rust files" },
 	{ "<leader>c", group = "Cargo" },

@@ -156,7 +156,7 @@ return {
 		"folke/flash.nvim",
 		opts = {
 			labels = "asdfghjklqwertyuiopzxcvbnm",
-			search = { multi_window = true, forward = true, wrap = true, case_sensitive = false },
+			search = { multi_window = true, forward = true, wrap = true },
 			jump = { autojump = true },
 			modes = { char = { enabled = true, highlight = { backdrop = true } } },
 		},
@@ -171,12 +171,21 @@ return {
 		build = ":TSUpdate",
 		lazy = false,
 		config = function()
-			require("nvim-treesitter").setup({
-				ensure_installed = {
-					"typescript", "javascript", "tsx", "html", "css", "lua",
-					"python", "go", "rust", "toml", "proto", "hcl",
-					"markdown", "markdown_inline",
-				},
+			local languages = {
+				"typescript", "javascript", "tsx", "html", "css", "lua",
+				"python", "go", "rust", "toml", "proto", "hcl", "terraform",
+				"markdown", "markdown_inline",
+			}
+			-- Needs tree-sitter-cli; does nothing for parsers that are already installed
+			require("nvim-treesitter").install(languages)
+			vim.api.nvim_create_autocmd("FileType", {
+				pattern = vim.iter(languages):map(vim.treesitter.language.get_filetypes):flatten():totable(),
+				callback = function(args)
+					-- Same 1MB limit as the large file handling in config/autocmds.lua
+					if vim.fn.getfsize(vim.api.nvim_buf_get_name(args.buf)) <= 1024 * 1024 then
+						pcall(vim.treesitter.start, args.buf)
+					end
+				end,
 			})
 		end,
 	},
@@ -216,7 +225,7 @@ return {
 	-- Language-specific plugins
 	{
 		"mrcjkb/rustaceanvim",
-		version = "^6",
+		version = "^9",
 		ft = { "rust" },
 		config = function()
 			vim.g.rustaceanvim = { tools = { test_executor = "background" } }
@@ -236,7 +245,6 @@ return {
 			require("go").setup({
 				lsp_cfg = false,
 				lsp_gofumpt = true,
-				lsp_on_attach = true,
 				dap_debug = true,
 				dap_debug_vt = true,
 				dap_debug_gui = true,
@@ -329,7 +337,7 @@ return {
 	},
 	{
 		"AckslD/nvim-neoclip.lua",
-		dependencies = { "nvim-telescope/telescope.nvim", { "kkharji/sqlite.lua", module = "sqlite" } },
+		dependencies = { "nvim-telescope/telescope.nvim" },
 		config = function()
 			require("neoclip").setup({
 				history = 1000,
@@ -348,17 +356,17 @@ return {
 		"AckslD/swenv.nvim",
 		config = function()
 			require("swenv").setup({
-				get_venvs = function()
-					local project_root = vim.fn.getcwd()
-					local project_venv = project_root .. "/.venv"
+				get_venvs = function(venvs_path)
+					local project_venv = vim.fn.getcwd() .. "/.venv"
 					if vim.fn.isdirectory(project_venv) == 1 then
-						return { [".venv (Project)"] = project_venv }
-					else
-						return require("swenv.api").get_venvs_stable_order()
+						return { { name = ".venv", path = project_venv, source = "project" } }
 					end
+					return require("swenv.api").get_venvs(venvs_path)
 				end,
 				post_set_venv = function()
-					vim.cmd("LspRestart")
+					if #vim.lsp.get_clients({ bufnr = 0 }) > 0 then
+						vim.cmd("lsp restart")
+					end
 				end,
 			})
 		end,

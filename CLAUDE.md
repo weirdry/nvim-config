@@ -19,9 +19,9 @@ The configuration is modularized under `nvim/lua/` with the following key archit
 
 ### Key Design Patterns
 
-- **Project Detection**: Smart detection of project types (frontend, backend, CDK, Python, Terraform) via `detect_project_type()` function
+- **Project Detection**: `find_project_dir()` looks for a project's config files from the edited file upwards, so it does not depend on where Neovim was started
 - **Conditional Tool Loading**: Tools and formatters are conditionally enabled based on project configuration files
-- **VS Code Integration**: Reads `.vscode/settings.json` for TailwindCSS patterns and spell check words
+- **VS Code Integration**: Reads `.vscode/settings.json` for TailwindCSS patterns
 - **Performance Optimization**: Large file detection with automatic syntax/TreeSitter disabling
 
 ### Language-Specific Integrations
@@ -49,7 +49,7 @@ This is a Neovim configuration repository - there are no build or test commands.
 - `:Mason` - Manage LSP servers and development tools
 - `:Lazy` - Manage plugins and view loading performance
 - `:checkhealth` - Check Neovim and plugin health
-- `:LspInfo` - Check LSP server status and connections
+- `:checkhealth vim.lsp` - Check LSP server status and connections
 
 ### Navigation and Search Tools
 
@@ -61,7 +61,7 @@ This is a Neovim configuration repository - there are no build or test commands.
 
 ### Code Analysis and Highlighting
 
-- **TreeSitter**: Syntax highlighting for TypeScript, JavaScript, TSX, HTML, CSS, Lua, Python, Go, Rust, TOML, Proto, HCL
+- **TreeSitter**: Syntax highlighting for TypeScript, JavaScript, TSX, HTML, CSS, Lua, Python, Go, Rust, TOML, Proto, HCL, Terraform (parsers are built with `tree-sitter-cli`)
 - **nvim-lint**: Language-specific linting with conditional loading (excludes Rust)
 - **conform.nvim**: Formatting with timeout and LSP fallback
 - **indent-blankline**: Visual indentation guides with scope highlighting
@@ -116,7 +116,6 @@ This is a Neovim configuration repository - there are no build or test commands.
 - `<leader>cb` - Cargo build
 - `<leader>cC` - Cargo clippy
 - `<leader>cf` - Cargo format
-- `<leader>rh` - Toggle inlay hints
 
 ### Language Server Management
 
@@ -141,12 +140,12 @@ The configuration uses Neovim 0.12's native LSP API with `vim.lsp.config()` and 
   - **Ruff**: Python formatting and import sorting (ruff_fix + ruff_format)
   - **Other formatters**: stylua (Lua), gofumpt+goimports (Go), rustfmt (Rust), buf (Protocol Buffers), terraform_fmt (Terraform)
 - **Linting**: Uses nvim-lint with conditional loading based on project type, excluding Rust and Protocol Buffers
-  - **ESLint**: For JS/TS projects with conditional loading based on project detection
-  - **Custom golangci-lint**: JSON output parsing with issue position mapping
+  - **ESLint**: For JS/TS files that have an ESLint config in their directory or a parent directory
+  - **golangci-lint**: nvim-lint's built-in definition, which supports v1 and v2
   - **Ruff**: For Python projects
   - **Protocol Buffers**: Real-time linting via buf_ls LSP (not nvim-lint)
   - **Terraform**: tflint and tfsec for Infrastructure as Code validation and security scanning
-- **ESLint Integration**: Uses `eslint_d` directly for fast auto-fixing on save (matches VS Code "source.fixAll.eslint": "explicit")
+- **ESLint Integration**: Runs `eslint_d` through conform's `format_after_save`, which drops the fixes if the buffer changed meanwhile (matches VS Code "source.fixAll.eslint": "explicit")
 - **Rust Linting**: Disabled clippy in nvim-lint - rustaceanvim provides comprehensive diagnostics
 
 ## Project Structure
@@ -176,21 +175,20 @@ nvim/
 ### Helper Functions
 
 - `has_project_files()` - Checks for existence of project configuration files
-- `detect_project_type()` - Returns project characteristics (frontend, backend, CDK, etc.)
+- `find_project_dir()` - Returns the nearest directory, from the file upwards, that contains one of the given files
+- `project_files` - Config file names for each tool
 
 ### Performance Optimizations
 
 - **Large file detection** (>1MB) with syntax/TreeSitter disabling
 - **Large Rust file detection** (>5000 lines) with TreeSitter highlighting disabled
 - **Lazy loading** for most plugins
-- **Config file optimization** to prevent freezing (LspStop + `vim.treesitter.stop()` for init.lua)
 - **Rust-specific performance**: LSP log level set to WARN for large files
 - **Language-specific indentation**: Python (4 spaces), Go (4 tabs), Rust (4 spaces), TOML (2 spaces), Proto (2 spaces), Terraform/HCL (2 spaces)
 
 ### Advanced Integrations
 
 - **Terminal configuration**: Custom escape sequences (<Esc><Esc>) and window navigation
-- **VS Code spell check import**: Automatically reads .vscode/settings.json cSpell.words and creates project-specific spell files
 - **Custom commands**: `:RustNewProject` for quick Rust project creation
 - **Winbar integration**: Managed by dropbar.nvim with LSP/treesitter breadcrumbs
 - **Diagnostic configuration**: Custom icons (󰅚 error, 󰀦 warn, 󰋼 info, 󰌶 hint) with virtual text and float settings
@@ -198,14 +196,13 @@ nvim/
 ### VS Code Compatibility Features
 
 - Automatic `.vscode/settings.json` parsing for TailwindCSS patterns
-- Custom spell check word import from VS Code cSpell configuration
 - ESLint auto-fix behavior matching VS Code's "source.fixAll.eslint": "explicit"
 
 ### Language-Specific Notes
 
 - **Rust**: Uses rustaceanvim with rustup-installed tools for real-time diagnostics, background test execution, and enhanced error explanations. Includes `:RustNewProject` command for quick project creation.
 - **TypeScript**: Enhanced diagnostic messages with file location context and location information
-- **Go**: Integrated with go.nvim for advanced features and auto-formatting with goimports on save
+- **Go**: Integrated with go.nvim for advanced features and auto-formatting with gofumpt and goimports (conform.nvim) on save
 - **Python**: Virtual environment detection and management with project-specific .venv support
 - **Protocol Buffers**: Uses modern buf CLI workflow with buf_ls LSP for real-time diagnostics, automatic formatting with `buf format`, and 2-space indentation following Protocol Buffer conventions
 - **Terraform**: Infrastructure as Code development with terraform-ls LSP, comprehensive linting via tflint and tfsec, automatic formatting with `terraform fmt`, and 2-space indentation following Terraform conventions
@@ -228,7 +225,7 @@ When working with this configuration:
 3. **Troubleshooting**:
    - Use `:checkhealth` for comprehensive system checks
    - Use `:checkhealth rustaceanvim` specifically for Rust development issues
-   - Check `:LspInfo` for language server issues
+   - Check `:checkhealth vim.lsp` for language server issues
    - Use `:Telescope diagnostics` for project-wide issue overview
    - For Rust: `:RustLsp logFile` to view rust-analyzer logs
 

@@ -11,95 +11,42 @@ require("lint").linters_by_ft = {
 	terraform = { "tflint", "tfsec" },
 }
 
--- ESLint conditional configuration
-vim.api.nvim_create_autocmd({ "FileType" }, {
-	pattern = { "javascript", "typescript", "typescriptreact", "javascriptreact" },
-	callback = function()
-		local project = helpers.detect_project_type()
-		if not (project.is_frontend or project.is_backend or project.is_cdk) then
-			require("lint").linters_by_ft["javascript"] = {}
-			require("lint").linters_by_ft["typescript"] = {}
-			require("lint").linters_by_ft["typescriptreact"] = {}
-			require("lint").linters_by_ft["javascriptreact"] = {}
-		end
-	end,
-})
-
--- Custom golangci-lint configuration
-require("lint").linters.golangcilint = {
-	cmd = "golangci-lint",
-	stdin = false,
-	args = { "run", "--out-format", "json", "--issues-exit-code=0" },
-	stream = "stdout",
-	ignore_exitcode = true,
-	parser = function(output, bufnr)
-		local diagnostics = {}
-		if output == "" then
-			return diagnostics
-		end
-
-		local decoded = vim.json.decode(output)
-		if not decoded or not decoded.Issues then
-			return diagnostics
-		end
-
-		for _, issue in ipairs(decoded.Issues) do
-			local filename = issue.Pos.Filename
-			local bufname = vim.api.nvim_buf_get_name(bufnr)
-			if vim.fn.fnamemodify(filename, ":p") == bufname then
-				table.insert(diagnostics, {
-					lnum = issue.Pos.Line - 1,
-					col = issue.Pos.Column - 1,
-					end_lnum = issue.Pos.Line - 1,
-					end_col = issue.Pos.Column - 1,
-					severity = 1,
-					message = issue.Text,
-					source = issue.FromLinter,
-				})
-			end
-		end
-		return diagnostics
-	end,
+local eslint_filetypes = {
+	javascript = true,
+	javascriptreact = true,
+	typescript = true,
+	typescriptreact = true,
 }
 
--- ESLint auto-fix on save using eslint_d
-vim.api.nvim_create_autocmd("BufWritePost", {
-	pattern = { "*.js", "*.jsx", "*.ts", "*.tsx" },
-	callback = function()
-		local project = helpers.detect_project_type()
-		if not project.has_eslint then
-			return
-		end
-
-		local filename = vim.fn.expand("%:p")
-		if filename and filename ~= "" then
-			local mtime_before = vim.uv.fs_stat(filename)
-			vim.fn.jobstart({ "eslint_d", "--fix", filename }, {
-				on_exit = function(_, exit_code)
-					if exit_code ~= 0 then
-						return
-					end
-					vim.schedule(function()
-						local mtime_after = vim.uv.fs_stat(filename)
-						if mtime_after and mtime_before and mtime_after.mtime.sec ~= mtime_before.mtime.sec then
-							vim.cmd("silent! edit!")
-						end
-					end)
-				end,
-			})
-		end
-	end,
-})
+-- Directory of the ESLint config that applies to the buffer, if there is one
+local function eslint_dir(bufnr)
+	if eslint_filetypes[vim.bo[bufnr].filetype] then
+		local dir = vim.fs.dirname(vim.api.nvim_buf_get_name(bufnr))
+		return helpers.find_project_dir(helpers.project_files.eslint, dir)
+	end
+end
 
 -- Lint trigger
 vim.api.nvim_create_autocmd({ "BufWritePost", "BufEnter", "InsertLeave" }, {
 	callback = function()
 		local filetype = vim.bo.filetype
-		if filetype ~= "rust" then
+		if eslint_filetypes[filetype] then
+			local dir = eslint_dir(0)
+			if dir then
+				require("lint").try_lint(nil, { cwd = dir })
+			end
+		elseif filetype ~= "rust" then
 			require("lint").try_lint()
 		end
 	end,
 })
+
+-- Formatter condition: the file is inside a project containing one of `files`
+local function in_project_with(files)
+	return function(_, ctx)
+		return helpers.find_project_dir(files, ctx.dirname) ~= nil
+	end
+end
 
 -- Formatting
 require("conform").setup({
@@ -123,42 +70,32 @@ require("conform").setup({
 		["terraform-vars"] = { "terraform_fmt" },
 	},
 	format_on_save = { timeout_ms = 3000, lsp_format = "fallback" },
+	-- ESLint auto-fix. conform drops the result if the buffer changed while eslint_d was running.
+	format_after_save = function(bufnr)
+		if eslint_dir(bufnr) then
+			return { formatters = { "eslint_d" }, lsp_format = "never" }
+		end
+	end,
 	formatters = {
 		prettier = {
-			env = { PRETTIERD_DEFAULT_CONFIG = vim.fn.expand("~/.config/nvim/prettierrc.json") },
-			condition = function(ctx)
-				local root_dir = ctx.root or vim.fn.getcwd() or ""
-				local project = helpers.detect_project_type(root_dir)
-				if vim.bo.filetype == "markdown" then
+			condition = function(_, ctx)
+				if vim.bo[ctx.buf].filetype == "markdown" then
 					return true
 				end
-				return project.has_prettier or project.is_cdk
+				return helpers.find_project_dir(helpers.project_files.prettier, ctx.dirname) ~= nil
+					or helpers.find_project_dir(helpers.project_files.cdk, ctx.dirname) ~= nil
 			end,
-			prepend_args = function(ctx)
-				local root_dir = ctx.root or vim.fn.getcwd() or ""
-				if helpers.has_project_files({ "tailwind.config.js", "tailwind.config.ts" }, root_dir) then
-					return { "--plugin", "prettier-plugin-tailwindcss" }
+			prepend_args = function(_, ctx)
+				local plugin = "prettier-plugin-tailwindcss"
+				local installed = vim.fs.find("node_modules/" .. plugin, { path = ctx.dirname, upward = true })[1]
+				if installed and helpers.find_project_dir({ "tailwind.config.*" }, ctx.dirname) then
+					return { "--plugin", plugin }
 				end
 				return {}
 			end,
 		},
-		ruff_fix = {
-			condition = function(ctx)
-				local root_dir = ctx.root or vim.fn.getcwd() or ""
-				return helpers.detect_project_type(root_dir).has_python
-			end,
-		},
-		ruff_format = {
-			condition = function(ctx)
-				local root_dir = ctx.root or vim.fn.getcwd() or ""
-				return helpers.detect_project_type(root_dir).has_python
-			end,
-		},
-		terraform_fmt = {
-			condition = function(ctx)
-				local root_dir = ctx.root or vim.fn.getcwd() or ""
-				return helpers.detect_project_type(root_dir).has_terraform
-			end,
-		},
+		ruff_fix = { condition = in_project_with(helpers.project_files.python) },
+		ruff_format = { condition = in_project_with(helpers.project_files.python) },
+		terraform_fmt = { condition = in_project_with(helpers.project_files.terraform) },
 	},
 })

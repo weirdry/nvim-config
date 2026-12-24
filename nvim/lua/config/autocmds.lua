@@ -45,16 +45,6 @@ vim.api.nvim_create_autocmd("FileType", {
 	end,
 })
 
--- Go auto-formatting
-local go_augroup = vim.api.nvim_create_augroup("GoFormat", { clear = true })
-vim.api.nvim_create_autocmd("BufWritePre", {
-	group = go_augroup,
-	pattern = "*.go",
-	callback = function()
-		require("go.format").goimport()
-	end,
-})
-
 -- Terminal configuration
 vim.api.nvim_create_autocmd("TermOpen", {
 	pattern = "term://*",
@@ -76,64 +66,6 @@ vim.api.nvim_create_autocmd("BufReadPre", {
 			vim.cmd("syntax off")
 			vim.treesitter.stop(0)
 			vim.notify("Large file detected, disabling syntax for performance")
-		end
-	end,
-})
-
--- Config file optimization
-vim.api.nvim_create_autocmd("BufReadPre", {
-	pattern = vim.fn.stdpath("config") .. "/init.lua",
-	callback = function()
-		vim.cmd("LspStop")
-		vim.treesitter.stop(0)
-		vim.notify("Config file opened with limited features to prevent freezing")
-	end,
-})
-
--- Project-specific spell check words from .vscode/settings.json
-vim.api.nvim_create_autocmd({ "BufRead", "BufNewFile" }, {
-	callback = function()
-		local function find_vscode_settings()
-			local current_dir = vim.fn.expand("%:p:h")
-			while current_dir ~= "/" do
-				local vscode_file = current_dir .. "/.vscode/settings.json"
-				if vim.fn.filereadable(vscode_file) == 1 then
-					return vscode_file
-				end
-				current_dir = vim.fn.fnamemodify(current_dir, ":h")
-			end
-			return nil
-		end
-
-		local vscode_settings = find_vscode_settings()
-		if vscode_settings then
-			local ok, content = pcall(vim.fn.readfile, vscode_settings)
-			if ok then
-				local json_str = table.concat(content, "\n")
-				local words_match = json_str:match('"cSpell%.words"%s*:%s*%[([^%]]+)%]')
-				if words_match then
-					local custom_words = {}
-					for word in words_match:gmatch('"([^"]+)"') do
-						table.insert(custom_words, word)
-					end
-
-					if #custom_words > 0 then
-						local project_root = vim.fn.fnamemodify(vscode_settings, ":h:h")
-						local spell_dir = project_root .. "/.nvim/spell"
-						vim.fn.mkdir(spell_dir, "p")
-
-						local spell_file = spell_dir .. "/project.utf-8.add"
-						local file = io.open(spell_file, "w")
-						if file then
-							for _, word in ipairs(custom_words) do
-								file:write(word .. "\n")
-							end
-							file:close()
-							vim.opt_local.spellfile = spell_file
-						end
-					end
-				end
-			end
 		end
 	end,
 })

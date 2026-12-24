@@ -17,35 +17,27 @@ function M.has_project_files(files, root_dir)
 	return false
 end
 
-function M.detect_project_type(root_dir)
-	root_dir = root_dir or vim.fn.getcwd()
-
-	local frontend_files = {
-		"tailwind.config.js",
-		"tailwind.config.ts",
-		"next.config.js",
-		"nuxt.config.js",
-		"vite.config.js",
-		"webpack.config.js",
-	}
-	local backend_files = { "nest-cli.json", "tsconfig.build.json" }
-	local cdk_files = { "cdk.json" }
-	local eslint_files =
-		{ "eslint.config.js", "eslint.config.mjs", "eslint.config.cjs", ".eslintrc", ".eslintrc.js", ".eslintrc.json" }
-	local prettier_files =
-		{ ".prettierrc", ".prettierrc.json", ".prettierrc.js", ".prettierrc.yml", "prettier.config.js" }
-	local python_files = { "pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", ".python-version" }
-	local terraform_files = { "main.tf", "variables.tf", "outputs.tf", "terraform.tf", "*.tf", "*.tfvars" }
-
-	return {
-		is_frontend = M.has_project_files(frontend_files, root_dir),
-		is_backend = M.has_project_files(backend_files, root_dir),
-		is_cdk = M.has_project_files(cdk_files, root_dir),
-		has_eslint = M.has_project_files(eslint_files, root_dir),
-		has_prettier = M.has_project_files(prettier_files, root_dir),
-		has_python = M.has_project_files(python_files, root_dir),
-		has_terraform = M.has_project_files(terraform_files, root_dir),
-	}
+-- Nearest directory containing one of `files`, from `dir` upwards (below $HOME)
+function M.find_project_dir(files, dir)
+	if M.has_project_files(files, dir) then
+		return dir
+	end
+	for parent in vim.fs.parents(dir) do
+		if parent == vim.env.HOME then
+			break
+		end
+		if M.has_project_files(files, parent) then
+			return parent
+		end
+	end
 end
+
+M.project_files = {
+	cdk = { "cdk.json" },
+	eslint = { "eslint.config.*", ".eslintrc", ".eslintrc.*" },
+	prettier = { ".prettierrc", ".prettierrc.*", "prettier.config.*" },
+	python = { "pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", ".python-version" },
+	terraform = { "*.tf", "*.tfvars" },
+}
 
 return M

@@ -28,7 +28,6 @@ vim.api.nvim_create_autocmd("LspAttach", {
 
 -- TypeScript
 vim.lsp.config("ts_ls", {
-	root_markers = { "package.json", "tsconfig.json" },
 	handlers = {
 		["textDocument/publishDiagnostics"] = function(_, params, _, config)
 			if params and params.diagnostics then
@@ -55,12 +54,6 @@ vim.lsp.config("ts_ls", {
 
 -- TailwindCSS
 vim.lsp.config("tailwindcss", {
-	root_markers = {
-		"tailwind.config.js",
-		"tailwind.config.ts",
-		"postcss.config.js",
-		"postcss.config.ts",
-	},
 	settings = {
 		tailwindCSS = {
 			classAttributes = { "cn", "class", "className", ".*ClassName" },
