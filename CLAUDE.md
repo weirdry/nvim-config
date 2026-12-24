@@ -72,6 +72,7 @@ This is a Neovim configuration repository - there are no build or test commands.
 - **nvim-dap-ui**: Interactive debugging interface with auto-open/close
 - **nvim-dap-python**: Python debugging with `debugpy` installed via Mason; programs run with the project's `.venv` when there is one
 - **codelldb**: Rust debugging adapter via Mason
+- **Delve**: Go debugging with `dlv` from `$PATH`; the entries are registered separately from go.nvim's `:GoDebug`
 
 ### Git Integration
 

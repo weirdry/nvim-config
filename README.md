@@ -199,6 +199,7 @@ rustup component add rust-analyzer clippy rustfmt
 
 # Go tools (if using Go)
 go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
+go install github.com/go-delve/delve/cmd/dlv@latest
 
 # Protocol Buffers (if using protobuf)
 brew install bufbuild/buf/buf
@@ -300,6 +301,7 @@ The plugins will be automatically installed on the first launch via Mason and la
 - `<leader>dc` - Start or continue debugging
 - `<leader>dn` / `<leader>di` - Step over / step into
 - `<leader>dq` - Stop debugging
+- On macOS, Rust and Go debugging asks for your password unless developer mode is on (`sudo DevToolsSecurity -enable`)
 
 ### Terminal
 

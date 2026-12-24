@@ -126,6 +126,25 @@ dap.configurations.rust = {
 	},
 }
 
+-- go.nvim registers Go only while :GoDebug runs and replaces dap.configurations.go each time,
+-- so these entries use a separate adapter and provider name
+dap.adapters.delve = {
+	type = "server",
+	port = "${port}",
+	executable = { command = "dlv", args = { "dap", "-l", "127.0.0.1:${port}" } },
+}
+dap.providers.configs.delve = function(bufnr)
+	if vim.bo[bufnr].filetype ~= "go" then
+		return {}
+	end
+	-- Delve would otherwise build its temporary binary inside the package directory
+	local base = { type = "delve", request = "launch", program = ".", dlvCwd = "${fileDirname}", output = vim.fn.tempname() }
+	return {
+		vim.tbl_extend("force", base, { name = "Run package", mode = "debug", cwd = "${workspaceFolder}" }),
+		vim.tbl_extend("force", base, { name = "Test package", mode = "test" }),
+	}
+end
+
 -- Diagnostic display configuration
 vim.diagnostic.config({
 	virtual_text = { prefix = "●", source = "always", spacing = 4 },
