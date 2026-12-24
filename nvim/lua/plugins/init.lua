@@ -89,7 +89,7 @@ return {
 	-- LSP, auto-completion, and tool installation
 	{ "neovim/nvim-lspconfig" },
 	{
-		"williamboman/mason.nvim",
+		"mason-org/mason.nvim",
 		dependencies = { "neovim/nvim-lspconfig" },
 		config = function()
 			require("mason").setup()
@@ -97,7 +97,7 @@ return {
 	},
 	{
 		"WhoIsSethDaniel/mason-tool-installer.nvim",
-		dependencies = { "williamboman/mason.nvim" },
+		dependencies = { "mason-org/mason.nvim" },
 		config = function()
 			require("mason-tool-installer").setup({
 				ensure_installed = {
@@ -109,10 +109,11 @@ return {
 					"gofumpt",
 					"goimports",
 					"codelldb",
+					"debugpy",
 					"buf",
 					"terraform-ls",
 					"tflint",
-					"tfsec",
+					"trivy",
 					"stylua",
 				},
 				auto_update = true,

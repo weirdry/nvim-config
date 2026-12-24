@@ -31,7 +31,7 @@ The configuration is modularized under `nvim/lua/` with the following key archit
 - **Go**: Uses go.nvim for advanced Go development features
 - **Python**: Virtual environment management with swenv.nvim
 - **Protocol Buffers**: Modern buf CLI integration with real-time LSP diagnostics and formatting
-- **Terraform**: Infrastructure as Code with terraform-ls LSP, tflint/tfsec linting, and terraform fmt formatting
+- **Terraform**: Infrastructure as Code with terraform-ls LSP, tflint/trivy linting, and terraform fmt formatting
 
 ## Common Development Commands
 
@@ -70,7 +70,7 @@ This is a Neovim configuration repository - there are no build or test commands.
 
 - **nvim-dap**: Multi-language debugging with DAP protocol
 - **nvim-dap-ui**: Interactive debugging interface with auto-open/close
-- **nvim-dap-python**: Python debugging with virtualenv support (~/.virtualenvs/debugpy/bin/python)
+- **nvim-dap-python**: Python debugging with `debugpy` installed via Mason; programs run with the project's `.venv` when there is one
 - **codelldb**: Rust debugging adapter via Mason
 
 ### Git Integration
@@ -131,7 +131,7 @@ The configuration uses Neovim 0.12's native LSP API with `vim.lsp.config()` and 
 - **Global capabilities**: Set via `vim.lsp.config("*", ...)` using blink.cmp
 - **Centralized LspAttach autocmd**: Handles keymaps and per-server logic (e.g., Go-specific bindings)
 - **rustaceanvim**: Handles `rust-analyzer` automatically with enhanced features
-- **Mason integration**: Auto-installs tools (ruff, prettier, eslint_d, gopls, golangci-lint, gofumpt, goimports, codelldb, stylua, buf, terraform-ls, tflint, tfsec)
+- **Mason integration**: Auto-installs tools (ruff, prettier, eslint_d, gopls, golangci-lint, gofumpt, goimports, codelldb, debugpy, stylua, buf, terraform-ls, tflint, trivy)
 
 ### Formatting and Linting Strategy
 
@@ -144,7 +144,7 @@ The configuration uses Neovim 0.12's native LSP API with `vim.lsp.config()` and 
   - **golangci-lint**: nvim-lint's built-in definition, which supports v1 and v2
   - **Ruff**: For Python projects
   - **Protocol Buffers**: Real-time linting via buf_ls LSP (not nvim-lint)
-  - **Terraform**: tflint and tfsec for Infrastructure as Code validation and security scanning
+  - **Terraform**: tflint and trivy for Infrastructure as Code validation and security scanning
 - **ESLint Integration**: Runs `eslint_d` through conform's `format_after_save`, which drops the fixes if the buffer changed meanwhile (matches VS Code "source.fixAll.eslint": "explicit")
 - **Rust Linting**: Disabled clippy in nvim-lint - rustaceanvim provides comprehensive diagnostics
 
@@ -205,7 +205,7 @@ nvim/
 - **Go**: Integrated with go.nvim for advanced features and auto-formatting with gofumpt and goimports (conform.nvim) on save
 - **Python**: Virtual environment detection and management with project-specific .venv support
 - **Protocol Buffers**: Uses modern buf CLI workflow with buf_ls LSP for real-time diagnostics, automatic formatting with `buf format`, and 2-space indentation following Protocol Buffer conventions
-- **Terraform**: Infrastructure as Code development with terraform-ls LSP, comprehensive linting via tflint and tfsec, automatic formatting with `terraform fmt`, and 2-space indentation following Terraform conventions
+- **Terraform**: Infrastructure as Code development with terraform-ls LSP, comprehensive linting via tflint and trivy, automatic formatting with `terraform fmt`, and 2-space indentation following Terraform conventions
 
 ## Development Workflow
 

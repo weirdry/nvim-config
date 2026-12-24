@@ -8,8 +8,15 @@ require("lint").linters_by_ft = {
 	javascriptreact = { "eslint" },
 	python = { "ruff" },
 	go = { "golangcilint" },
-	terraform = { "tflint", "tfsec" },
+	terraform = { "tflint", "trivy" },
 }
+
+-- nvim-lint's trivy parser does not know CRITICAL and would show it as a warning
+local trivy = require("lint").linters.trivy
+local parse_trivy = trivy.parser
+trivy.parser = function(output, bufnr)
+	return parse_trivy((output:gsub('("Severity":%s*)"CRITICAL"', '%1"HIGH"')), bufnr)
+end
 
 local eslint_filetypes = {
 	javascript = true,

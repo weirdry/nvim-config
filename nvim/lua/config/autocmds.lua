@@ -87,7 +87,7 @@ vim.api.nvim_create_user_command("RustNewProject", function(opts)
 end, { nargs = "?" })
 
 -- Debugger configuration
-require("dap-python").setup("~/.virtualenvs/debugpy/bin/python")
+require("dap-python").setup("debugpy-adapter") -- installed by Mason
 
 local dap = require("dap")
 dap.adapters.codelldb = {

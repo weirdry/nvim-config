@@ -131,6 +131,13 @@ vim.keymap.set("n", "]d", function() jump_diagnostic(1) end, { desc = "Next Diag
 vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float, { desc = "Show Diagnostic" })
 vim.keymap.set("n", "<leader>q", vim.diagnostic.setloclist, { desc = "Diagnostic List" })
 
+-- Debugger
+vim.keymap.set("n", "<leader>db", "<cmd>DapToggleBreakpoint<cr>", { desc = "Toggle Breakpoint" })
+vim.keymap.set("n", "<leader>dc", "<cmd>DapContinue<cr>", { desc = "Start / Continue" })
+vim.keymap.set("n", "<leader>dn", "<cmd>DapStepOver<cr>", { desc = "Step Over" })
+vim.keymap.set("n", "<leader>di", "<cmd>DapStepInto<cr>", { desc = "Step Into" })
+vim.keymap.set("n", "<leader>dq", "<cmd>DapTerminate<cr>", { desc = "Stop Debugging" })
+
 -- Trouble
 vim.keymap.set("n", "<leader>xx", "<cmd>Trouble diagnostics toggle<cr>", { desc = "Document Diagnostics" })
 vim.keymap.set("n", "<leader>xX", "<cmd>Trouble diagnostics toggle filter.buf=0<cr>", { desc = "Buffer Diagnostics" })
@@ -202,6 +209,7 @@ require("which-key").add({
 	{ "<leader>rc", desc = "Find Cargo.toml" },
 	{ "<leader>rs", desc = "Search in Rust files" },
 	{ "<leader>c", group = "Cargo" },
+	{ "<leader>d", group = "Debug" },
 	{ "<leader>h", group = "Harpoon" },
 	{ "<leader>f", group = "Find" },
 	{ "<leader>b", group = "Buffer" },

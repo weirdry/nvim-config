@@ -22,7 +22,7 @@ Full LSP integration via Neovim 0.12's native `vim.lsp.config()` + `vim.lsp.enab
 - **Go** - Enterprise development with gopls, golangci-lint, gofumpt
 - **Rust** - Modern systems programming with rustaceanvim, real-time diagnostics
 - **Protocol Buffers** - Modern API development with buf LSP and formatting
-- **Terraform** - Infrastructure as Code with terraform-ls, tflint, and tfsec
+- **Terraform** - Infrastructure as Code with terraform-ls, tflint, and trivy
 - **TailwindCSS** - Modern CSS framework support
 - **HTML/CSS** - Web development essentials
 
@@ -151,12 +151,12 @@ Seamless compatibility with existing VS Code projects:
 - **Integrated tools** (installed automatically via Mason):
   - `terraform-ls` - Language server for syntax highlighting and validation
   - `tflint` - Linter for catching errors and enforcing best practices
-  - `tfsec` - Security scanner for Terraform code
+  - `trivy` - Security scanner for Terraform code
   - `terraform fmt` - Built-in code formatter for consistent style
 - **Features**:
   - Real-time LSP diagnostics and validation
   - Automatic formatting on save with `terraform fmt`
-  - Comprehensive linting with tflint and tfsec
+  - Comprehensive linting with tflint and trivy
   - Syntax highlighting for `.tf`, `.tfvars`, and HCL files
   - Project-specific configuration detection
   - Terminal integration for `terraform init`, `plan`, `apply`, and `validate`
@@ -287,7 +287,7 @@ The plugins will be automatically installed on the first launch via Mason and la
 - `<leader>ta` - Terraform apply
 - `<leader>tv` - Terraform validate
 - Auto-formatting on save with `terraform fmt`
-- Real-time linting with tflint and tfsec
+- Real-time linting with tflint and trivy
 
 ### Diagnostics & Debugging
 
@@ -296,6 +296,10 @@ The plugins will be automatically installed on the first launch via Mason and la
 - `<leader>e` - Show diagnostic details
 - `<leader>q` - Show diagnostic list
 - `<leader>xx` - Toggle Trouble diagnostics
+- `<leader>db` - Toggle breakpoint
+- `<leader>dc` - Start or continue debugging
+- `<leader>dn` / `<leader>di` - Step over / step into
+- `<leader>dq` - Stop debugging
 
 ### Terminal
 
